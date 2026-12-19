@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
-import { app } from "./app.ts";
+import type { DatabaseSync } from "node:sqlite";
+import { createApp } from "./app.ts";
 import { PORT, AI_AVAILABLE, DB_PATH, DEMO_DIR, ENV_FILE } from "./config.ts";
 import { openDatabase } from "./db/database.ts";
 import { readDemoFiles, saveDemoTopics } from "./db/demo.ts";
 
-function prepareDatabase() {
+function prepareDatabase(): DatabaseSync {
   const db = openDatabase(DB_PATH);
   const added = saveDemoTopics(db, readDemoFiles(DEMO_DIR));
   console.log(`База: ${DB_PATH} (добавлено демо-тем: ${added})`);
@@ -21,13 +22,16 @@ function describeMode(): string {
   return `Demo (${reason})`;
 }
 
+let db: DatabaseSync;
 try {
-  const db = prepareDatabase();
+  db = prepareDatabase();
   process.on("exit", () => db.close());
 } catch (error) {
   console.error("Не удалось подготовить базу данных:", error instanceof Error ? error.message : error);
   process.exit(1);
 }
+
+const app = createApp(db);
 
 // Авторизации нет, поэтому сервер слушает только этот компьютер.
 app.listen(PORT, "127.0.0.1", (error) => {

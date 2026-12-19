@@ -11,6 +11,15 @@ export const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() ?? "";
 
 export const AI_AVAILABLE = GEMINI_API_KEY !== "";
 
+// Wikimedia просит указывать понятный User-Agent. Можно переопределить через .env.
+export const WIKIMEDIA_USER_AGENT =
+  process.env.WIKIMEDIA_USER_AGENT?.trim() || "QuizFactory/0.1 (local educational prototype)";
+
+export const PAGEVIEWS_BASE_URL = "https://wikimedia.org/api/rest_v1/metrics/pageviews";
+export const WIKIPEDIA_BASE_URL = "https://ru.wikipedia.org/wiki";
+export const WIKIMEDIA_TIMEOUT_MS = 10_000;
+export const TOPICS_LIMIT = 10;
+
 const serverDir = path.join(import.meta.dirname, "..");
 export const ENV_FILE = path.join(serverDir, ".env");
 export const DB_PATH = path.join(serverDir, "data", "app.db");

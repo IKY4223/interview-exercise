@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getStatus } from "./api";
 import type { Status } from "./api";
+import { TopicsPanel } from "./TopicsPanel";
 
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
@@ -9,29 +10,44 @@ export function App() {
   const [attempt, setAttempt] = useState(0); // меняется по кнопке «Проверить снова»
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError("");
     getStatus()
-      .then(setStatus)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!cancelled) setStatus(data);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [attempt]);
 
   return (
     <main className="page">
-      <h1>Фабрика опросников</h1>
-      {loading && <p>Проверяю сервер…</p>}
+      <header className="app-header">
+        <h1>Фабрика опросников</h1>
+        {loading && <p className="muted">Проверяю сервер…</p>}
+        {status && !loading && (
+          <p className="status-pill">
+            Режим: {status.aiAvailable ? "AI (ключ задан, проверка при генерации)" : "Demo"}
+          </p>
+        )}
+      </header>
+
       {error && (
         <div className="notice notice-error" role="alert">
           <p>{error}</p>
-          <button onClick={() => setAttempt(attempt + 1)}>Проверить снова</button>
+          <button onClick={() => setAttempt((n) => n + 1)}>Проверить снова</button>
         </div>
       )}
-      {status && !loading && (
-        <p className="notice">
-          Сервер отвечает. Режим: {status.aiAvailable ? "AI (ключ задан, его работа проверяется при генерации)" : "Demo"}
-        </p>
-      )}
+
+      {status && !loading && <TopicsPanel />}
     </main>
   );
 }
