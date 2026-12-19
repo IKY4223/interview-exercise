@@ -61,6 +61,17 @@ const UPSERT_TOPIC = `
   WHERE is_demo = 0
 `;
 
+const SELECT_TOPIC_BY_ID = `
+  SELECT id, title, url, views, rank, avg_7d, stats_date, stats_url, is_demo
+  FROM topics
+  WHERE id = ?
+`;
+
+export function getTopicById(db: DatabaseSync, id: number): TopicDto | null {
+  const row = db.prepare(SELECT_TOPIC_BY_ID).get(id) as TopicRow | undefined;
+  return row ? toTopicDto(row) : null;
+}
+
 export function listTopics(db: DatabaseSync): TopicDto[] {
   const rows = db.prepare(SELECT_ALL_TOPICS).all() as TopicRow[];
   return rows.map(toTopicDto);

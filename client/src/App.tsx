@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getStatus } from "./api";
 import type { Status } from "./api";
+import { MaterialsPanel } from "./MaterialsPanel";
 import { TopicsPanel } from "./TopicsPanel";
 
 export function App() {
@@ -8,6 +9,7 @@ export function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0); // меняется по кнопке «Проверить снова»
+  const [selectedTopicId, setSelectedTopicId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +49,16 @@ export function App() {
         </div>
       )}
 
-      {status && !loading && <TopicsPanel />}
+      {status && !loading && selectedTopicId === null && (
+        <TopicsPanel onSelectTopic={(topic) => setSelectedTopicId(topic.id)} />
+      )}
+
+      {status && !loading && selectedTopicId !== null && (
+        <MaterialsPanel
+          topicId={selectedTopicId}
+          onBack={() => setSelectedTopicId(null)}
+        />
+      )}
     </main>
   );
 }

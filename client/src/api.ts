@@ -31,6 +31,43 @@ export type RefreshTopicsResponse = {
   topics: Topic[];
 };
 
+export type Material = {
+  id: number;
+  topicId: number;
+  kind: "text" | "image";
+  position: number;
+  content: string | null;
+  subjectTitle: string | null;
+  sourceUrl: string;
+  imageUrl: string | null;
+  author: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+};
+
+export type SkippedImages = {
+  notPhotoOrIcon: number;
+  notOnCommons: number;
+  tooSmall: number;
+  missingLicense: number;
+  missingAttribution: number;
+};
+
+export type TopicMaterialsResponse = {
+  topic: Topic;
+  texts: Material[];
+  images: Material[];
+};
+
+export type LoadTextMaterialsResponse = {
+  texts: Material[];
+};
+
+export type LoadImageMaterialsResponse = {
+  images: Material[];
+  skipped: SkippedImages;
+};
+
 export class ApiError extends Error {
   readonly stage?: string;
 
@@ -77,4 +114,20 @@ export function getTopics() {
 
 export function refreshTopics() {
   return request<RefreshTopicsResponse>("/api/topics/refresh", { method: "POST" });
+}
+
+export function getTopicMaterials(topicId: number) {
+  return request<TopicMaterialsResponse>(`/api/topics/${topicId}/materials`);
+}
+
+export function loadTopicText(topicId: number) {
+  return request<LoadTextMaterialsResponse>(`/api/topics/${topicId}/materials/text`, {
+    method: "POST",
+  });
+}
+
+export function loadTopicImages(topicId: number) {
+  return request<LoadImageMaterialsResponse>(`/api/topics/${topicId}/materials/images`, {
+    method: "POST",
+  });
 }

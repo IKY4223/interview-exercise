@@ -29,7 +29,7 @@ function formatRatio(ratio: number | null): string {
   return `×${ratio.toFixed(1).replace(".", ",")}`;
 }
 
-export function TopicsPanel() {
+export function TopicsPanel({ onSelectTopic }: { onSelectTopic: (topic: Topic) => void }) {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -182,18 +182,23 @@ export function TopicsPanel() {
                   </div>
                 </dl>
 
-                <div className="topic-links">
-                  <a href={topic.url} target="_blank" rel="noreferrer">
-                    Статья в Википедии
-                  </a>
-                  <a href={topic.statsUrl} target="_blank" rel="noreferrer">
-                    Статистика за 7 дней
-                  </a>
-                  {(!topic.isDemo || hasWikimediaStats) && (
-                    <a href={topic.topStatsUrl} target="_blank" rel="noreferrer">
-                      Топ за {topic.statsDate}
+                <div className="topic-card-footer">
+                  <div className="topic-links">
+                    <a href={topic.url} target="_blank" rel="noreferrer">
+                      Статья в Википедии
                     </a>
-                  )}
+                    <a href={topic.statsUrl} target="_blank" rel="noreferrer">
+                      Статистика за 7 дней
+                    </a>
+                    {(!topic.isDemo || hasWikimediaStats) && (
+                      <a href={topic.topStatsUrl} target="_blank" rel="noreferrer">
+                        Топ за {topic.statsDate}
+                      </a>
+                    )}
+                  </div>
+                  <button className="btn-secondary" onClick={() => onSelectTopic(topic)}>
+                    Открыть материалы
+                  </button>
                 </div>
               </li>
             );

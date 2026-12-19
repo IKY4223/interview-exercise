@@ -2,14 +2,27 @@ import express from "express";
 import type { ErrorRequestHandler, Express } from "express";
 import type { DatabaseSync } from "node:sqlite";
 import { AI_AVAILABLE } from "./config.ts";
+import {
+  listMaterialsByTopic,
+  MaterialsLockedError,
+  replaceImageMaterials,
+  replaceTextMaterials,
+} from "./materials/repository.ts";
+import { fetchImageMaterials, fetchTextMaterials, MaterialFetchError } from "./materials/wiki.ts";
 import { fetchPopularTopics, TopicFetchError } from "./topics/pageviews.ts";
-import { listTopics, saveFetchedTopics } from "./topics/repository.ts";
+import { getTopicById, listTopics, saveFetchedTopics } from "./topics/repository.ts";
 
 export type AppOptions = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
   topicsLimit?: number;
 };
+
+function parseTopicId(raw: unknown): number | null {
+  if (typeof raw !== "string" || !/^\d+$/.test(raw)) return null;
+  const id = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(id) && id >= 1 ? id : null;
+}
 
 // Приложение создаётся с переданной базой, чтобы маршруты можно было тестировать на :memory: без порта.
 export function createApp(db: DatabaseSync, options: AppOptions = {}): Express {
@@ -45,6 +58,95 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}): Express {
     } catch (error) {
       if (error instanceof TopicFetchError) {
         res.status(502).json({ error: error.message, stage: "topics_loading" });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.get("/api/topics/:id/materials", (req, res) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор темы" });
+      return;
+    }
+    const topic = getTopicById(db, id);
+    if (!topic) {
+      res.status(404).json({ error: "Тема не найдена" });
+      return;
+    }
+    const { texts, images } = listMaterialsByTopic(db, id);
+    res.json({ topic, texts, images });
+  });
+
+  app.post("/api/topics/:id/materials/text", async (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор темы", stage: "text_loading" });
+      return;
+    }
+    const topic = getTopicById(db, id);
+    if (!topic) {
+      res.status(404).json({ error: "Тема не найдена", stage: "text_loading" });
+      return;
+    }
+    if (topic.isDemo) {
+      res.status(409).json({
+        error: "Для демо-снимка материалы уже сохранены и не перезаписываются с Википедии.",
+        stage: "text_loading",
+      });
+      return;
+    }
+    try {
+      const fetched = await fetchTextMaterials(topic.title, topic.url, {
+        fetchImpl: options.fetchImpl,
+      });
+      const texts = replaceTextMaterials(db, id, fetched);
+      res.json({ texts });
+    } catch (error) {
+      if (error instanceof MaterialsLockedError) {
+        res.status(409).json({ error: error.message, stage: error.stage });
+        return;
+      }
+      if (error instanceof MaterialFetchError) {
+        res.status(502).json({ error: error.message, stage: error.stage });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.post("/api/topics/:id/materials/images", async (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор темы", stage: "image_loading" });
+      return;
+    }
+    const topic = getTopicById(db, id);
+    if (!topic) {
+      res.status(404).json({ error: "Тема не найдена", stage: "image_loading" });
+      return;
+    }
+    if (topic.isDemo) {
+      res.status(409).json({
+        error: "Для демо-снимка картинки уже сохранены и не перезаписываются с Commons.",
+        stage: "image_loading",
+      });
+      return;
+    }
+    try {
+      const fetched = await fetchImageMaterials(topic.title, {
+        fetchImpl: options.fetchImpl,
+      });
+      const images = replaceImageMaterials(db, id, fetched.images);
+      res.json({ images, skipped: fetched.skipped });
+    } catch (error) {
+      if (error instanceof MaterialsLockedError) {
+        res.status(409).json({ error: error.message, stage: error.stage });
+        return;
+      }
+      if (error instanceof MaterialFetchError) {
+        res.status(502).json({ error: error.message, stage: error.stage });
         return;
       }
       next(error);
