@@ -133,6 +133,8 @@ const badData: [string, (db: DatabaseSync, ids: Ids) => unknown][] = [
     run(db, "INSERT INTO topics VALUES (NULL, 'Т', 'u2', 1, 1, 1, '01.01.2026', 's', 0)")],
   ["тема с текстом вместо числа просмотров", (db) =>
     run(db, "INSERT INTO topics VALUES (NULL, 'Т', 'u3', 'много', 1, 1, '2026-01-01', 's', 0)")],
+  ["тема с пустой ссылкой на статистику", (db) =>
+    run(db, "INSERT INTO topics VALUES (NULL, 'Т', 'u4', 1, 1, 1, '2026-01-01', ' ', 0)")],
   ["вторая тема с тем же адресом", (db) => addTopic(db)],
 
   ["текстовый материал без текста", (db, ids) =>
@@ -145,6 +147,17 @@ const badData: [string, (db: DatabaseSync, ids: Ids) => unknown][] = [
   ["картинка без адреса файла", (db, ids) =>
     run(db, `INSERT INTO materials (topic_id, kind, position, subject_title, source_url, license)
              VALUES (?, 'image', 5, 'Статья', 'u', 'CC0')`, ids.topicId)],
+  ["картинка с пустой лицензией", (db, ids) =>
+    run(db, `INSERT INTO materials (topic_id, kind, position, subject_title, source_url, image_url, license)
+             VALUES (?, 'image', 5, 'Статья', 'u', 'i', ' ')`, ids.topicId)],
+  ["картинка с пустым названием статьи", (db, ids) =>
+    run(db, `INSERT INTO materials (topic_id, kind, position, subject_title, source_url, image_url, license)
+             VALUES (?, 'image', 5, '', 'u', 'i', 'CC0')`, ids.topicId)],
+  ["картинка с пустым адресом файла", (db, ids) =>
+    run(db, `INSERT INTO materials (topic_id, kind, position, subject_title, source_url, image_url, license)
+             VALUES (?, 'image', 5, 'Статья', 'u', '  ', 'CC0')`, ids.topicId)],
+  ["материал с пустой ссылкой на источник", (db, ids) =>
+    run(db, "INSERT INTO materials (topic_id, kind, position, content, source_url) VALUES (?, 'text', 5, 'т', ' ')", ids.topicId)],
   ["текстовый материал с адресом картинки", (db, ids) =>
     run(db, "INSERT INTO materials (topic_id, kind, position, content, source_url, image_url) VALUES (?, 'text', 5, 'т', 'u', 'i')",
       ids.topicId)],
@@ -158,6 +171,12 @@ const badData: [string, (db: DatabaseSync, ids: Ids) => unknown][] = [
     run(db, "UPDATE quizzes SET status = 'failed' WHERE id = ?", ids.quizId)],
   ["готовый опросник с записанной ошибкой", (db, ids) =>
     run(db, "UPDATE quizzes SET status = 'ready', error_stage = 'generation', error_message = 'x' WHERE id = ?", ids.quizId)],
+  ["готовый опросник с этапом ошибки, но без сообщения", (db, ids) =>
+    run(db, "UPDATE quizzes SET status = 'ready', error_stage = 'generation', error_message = NULL WHERE id = ?", ids.quizId)],
+  ["готовый опросник с сообщением, но без этапа ошибки", (db, ids) =>
+    run(db, "UPDATE quizzes SET status = 'ready', error_stage = NULL, error_message = 'x' WHERE id = ? ", ids.quizId)],
+  ["ошибка с пустым сообщением", (db, ids) =>
+    run(db, "UPDATE quizzes SET status = 'failed', error_stage = 'generation', error_message = ' ' WHERE id = ?", ids.quizId)],
   ["неизвестный этап ошибки", (db, ids) =>
     run(db, "UPDATE quizzes SET status = 'failed', error_stage = 'media', error_message = 'x' WHERE id = ?", ids.quizId)],
 
@@ -203,5 +222,14 @@ describe("ограничения значений", () => {
     addImage(db, topicId, 2);
     assert.equal(count(db, "questions"), 3);
     assert.equal(count(db, "sessions"), 3);
+  });
+
+  it("ошибка опросника ставится и снимается вместе с этапом и сообщением", () => {
+    const db = openDatabase(":memory:");
+    const { quizId } = addFullChain(db);
+    run(db, "UPDATE quizzes SET status = 'failed', error_stage = 'validation', error_message = 'Годных вопросов 3 из 5' WHERE id = ?", quizId);
+    run(db, "UPDATE quizzes SET status = 'created', error_stage = NULL, error_message = NULL WHERE id = ?", quizId);
+    const row = db.prepare("SELECT status FROM quizzes WHERE id = ?").get(quizId) as { status: string };
+    assert.equal(row.status, "created");
   });
 });

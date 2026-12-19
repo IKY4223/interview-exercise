@@ -5,12 +5,12 @@
 CREATE TABLE topics (
   id         INTEGER PRIMARY KEY,
   title      TEXT NOT NULL CHECK (length(trim(title)) > 0),
-  url        TEXT NOT NULL UNIQUE,
+  url        TEXT NOT NULL UNIQUE CHECK (length(trim(url)) > 0),
   views      INTEGER NOT NULL CHECK (views >= 0),   -- просмотры за день статистики
   rank       INTEGER NOT NULL CHECK (rank >= 1),    -- место в топе
   avg_7d     REAL NOT NULL CHECK (avg_7d >= 0),     -- среднее за 7 дней до этого
   stats_date TEXT NOT NULL CHECK (stats_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-  stats_url  TEXT NOT NULL,                         -- откуда взяты числа
+  stats_url  TEXT NOT NULL CHECK (length(trim(stats_url)) > 0),  -- откуда взяты числа
   is_demo    INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))
 ) STRICT;
 
@@ -22,16 +22,21 @@ CREATE TABLE materials (
   position      INTEGER NOT NULL CHECK (position >= 1),
   content       TEXT,    -- text: сам фрагмент, image: подпись
   subject_title TEXT,    -- image: статья, к которой относится картинка (правильный ответ в «Кто на фото»)
-  source_url    TEXT NOT NULL,  -- text: страница статьи, image: страница файла на Commons
+  source_url    TEXT NOT NULL CHECK (length(trim(source_url)) > 0),  -- text: страница статьи, image: страница файла на Commons
   image_url     TEXT,
   author        TEXT,
   license       TEXT,
   license_url   TEXT,
   UNIQUE (topic_id, kind, position),
+  -- Правило «для лицензий не public domain обязательны автор и ссылка на лицензию» здесь не проверяется:
+  -- названия лицензий бывают разными, поэтому правило живёт в коде загрузки материалов (шаг 4).
   CHECK (
     (kind = 'text' AND content IS NOT NULL AND length(trim(content)) > 0 AND image_url IS NULL)
     OR
-    (kind = 'image' AND image_url IS NOT NULL AND subject_title IS NOT NULL AND license IS NOT NULL)
+    (kind = 'image'
+      AND image_url IS NOT NULL AND length(trim(image_url)) > 0
+      AND subject_title IS NOT NULL AND length(trim(subject_title)) > 0
+      AND license IS NOT NULL AND length(trim(license)) > 0)
   )
 ) STRICT;
 
@@ -44,20 +49,25 @@ CREATE TABLE quizzes (
   error_message TEXT,
   raw_response  TEXT,   -- ответ модели как есть: по нему можно повторить проверку и сохранение
   UNIQUE (topic_id, format),
-  -- «Ошибка» и «указан этап и сообщение» всегда идут вместе
-  CHECK ((status = 'failed') = (error_stage IS NOT NULL AND error_message IS NOT NULL))
+  -- Ошибка записывается только целиком: этап и сообщение вместе. Во всех остальных статусах оба поля пусты.
+  CHECK (
+    (status = 'failed' AND error_stage IS NOT NULL AND error_message IS NOT NULL AND length(trim(error_message)) > 0)
+    OR
+    (status <> 'failed' AND error_stage IS NULL AND error_message IS NULL)
+  )
 ) STRICT;
 
 CREATE TABLE questions (
   id            INTEGER PRIMARY KEY,
   quiz_id       INTEGER NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
   text          TEXT NOT NULL CHECK (length(trim(text)) > 0),
-  options       TEXT NOT NULL CHECK (   -- JSON-массив строк
+  options       TEXT NOT NULL CHECK (   -- JSON-массив; что внутри строки, проверяет код (Zod, шаг 5)
     json_valid(options) AND json_type(options) = 'array' AND json_array_length(options) BETWEEN 2 AND 4
   ),
   correct_index INTEGER NOT NULL CHECK (correct_index >= 0 AND correct_index < json_array_length(options)),
   difficulty    INTEGER NOT NULL CHECK (difficulty BETWEEN 1 AND 3),
   explanation   TEXT,
+  -- Без ON DELETE (то есть NO ACTION). Не менять на RESTRICT: он сработает раньше каскада, и тему нельзя будет удалить.
   material_id   INTEGER NOT NULL REFERENCES materials(id),  -- на чём основан вопрос
   source_quote  TEXT,                                       -- цитата из фрагмента (для картинок пусто)
   reviewed      INTEGER NOT NULL DEFAULT 0 CHECK (reviewed IN (0, 1))

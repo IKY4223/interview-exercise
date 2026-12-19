@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-// Увеличивать при каждом изменении schema.sql и добавлять переход со старой версии.
+// Увеличивать при каждом изменении schema.sql. Переходов со старых версий нет: старую базу удаляют,
+// и она создаётся заново. Если появятся пользователи с важными данными, здесь нужны миграции.
 const SCHEMA_VERSION = 1;
 
 const SCHEMA_SQL = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
