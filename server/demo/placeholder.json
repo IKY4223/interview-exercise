@@ -1,0 +1,33 @@
+{
+  "topic": {
+    "title": "Заглушка: тема для проверки базы",
+    "url": "https://example.com/placeholder-topic",
+    "views": 1000,
+    "rank": 1,
+    "avg7d": 500,
+    "statsDate": "2026-01-01",
+    "statsUrl": "https://example.com/placeholder-stats"
+  },
+  "materials": [
+    {
+      "kind": "text",
+      "content": "Это первый текст-заглушка. Настоящие темы и материалы появятся на шагах 3 и 6.",
+      "sourceUrl": "https://example.com/placeholder-topic"
+    },
+    {
+      "kind": "text",
+      "content": "Это второй текст-заглушка. Он нужен, чтобы проверить нумерацию фрагментов.",
+      "sourceUrl": "https://example.com/placeholder-topic"
+    },
+    {
+      "kind": "image",
+      "content": "Картинка-заглушка",
+      "subjectTitle": "Заглушка",
+      "sourceUrl": "https://example.com/placeholder-file",
+      "imageUrl": "https://example.com/placeholder.png",
+      "author": "Автор-заглушка",
+      "license": "Лицензия-заглушка",
+      "licenseUrl": "https://example.com/placeholder-license"
+    }
+  ]
+}

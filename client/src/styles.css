@@ -1,0 +1,22 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f6f4ef;
+  color: #222;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.notice {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #e5efe5;
+}
+
+.notice-error {
+  background: #f6dede;
+}
