@@ -9,6 +9,9 @@ import {
   replaceTextMaterials,
 } from "./materials/repository.ts";
 import { fetchImageMaterials, fetchTextMaterials, MaterialFetchError } from "./materials/wiki.ts";
+import { getQuizDetail, listQuizzesByTopic } from "./quizzes/repository.ts";
+import { generateAllQuizzesForTopic, retryQuiz } from "./quizzes/service.ts";
+import type { QuizPipelineOptions } from "./quizzes/service.ts";
 import { fetchPopularTopics, TopicFetchError } from "./topics/pageviews.ts";
 import { getTopicById, listTopics, saveFetchedTopics } from "./topics/repository.ts";
 
@@ -16,6 +19,7 @@ export type AppOptions = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
   topicsLimit?: number;
+  quizPipeline?: QuizPipelineOptions;
 };
 
 function parseTopicId(raw: unknown): number | null {
@@ -149,6 +153,79 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}): Express {
         res.status(502).json({ error: error.message, stage: error.stage });
         return;
       }
+      next(error);
+    }
+  });
+
+  app.get("/api/topics/:id/quizzes", (req, res) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор темы" });
+      return;
+    }
+    const topic = getTopicById(db, id);
+    if (!topic) {
+      res.status(404).json({ error: "Тема не найдена" });
+      return;
+    }
+    res.json({ topic, quizzes: listQuizzesByTopic(db, id) });
+  });
+
+  app.post("/api/topics/:id/quizzes/generate", async (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор темы", stage: "generation" });
+      return;
+    }
+    const topic = getTopicById(db, id);
+    if (!topic) {
+      res.status(404).json({ error: "Тема не найдена", stage: "generation" });
+      return;
+    }
+    try {
+      const outcome = await generateAllQuizzesForTopic(db, id, {
+        fetchImpl: options.fetchImpl,
+        ...options.quizPipeline,
+      });
+      res.json(outcome);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/quizzes/:id", (req, res) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор опросника" });
+      return;
+    }
+    const quiz = getQuizDetail(db, id);
+    if (!quiz) {
+      res.status(404).json({ error: "Опросник не найден" });
+      return;
+    }
+    res.json({ quiz });
+  });
+
+  app.post("/api/quizzes/:id/retry", async (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор опросника" });
+      return;
+    }
+    const regenerate = req.body?.regenerate === true;
+    try {
+      const outcome = await retryQuiz(db, id, {
+        fetchImpl: options.fetchImpl,
+        regenerate,
+        ...options.quizPipeline,
+      });
+      if (!outcome) {
+        res.status(404).json({ error: "Опросник не найден" });
+        return;
+      }
+      res.json(outcome);
+    } catch (error) {
       next(error);
     }
   });

@@ -8,6 +8,7 @@ import { openDatabase } from "../src/db/database.ts";
 import {
   buildWikipediaUrl,
   explainPopularity,
+  timesWord,
   fetchPopularTopics,
   formatIsoDate,
   isServicePage,
@@ -97,6 +98,23 @@ describe("утилиты тем и популярности", () => {
     const spike = explainPopularity({ rank: 2, views: 40000, avg7d: 10000, statsDate: "2026-12-18" });
     assert.equal(spike.ratio, 4);
     assert.match(spike.reason, /4,0 раза выше/);
+
+    const bigSpike = explainPopularity({ rank: 4, views: 14000, avg7d: 1000, statsDate: "2026-12-18" });
+    assert.equal(bigSpike.ratio, 14);
+    assert.match(bigSpike.reason, /14,0 раз выше/);
+    assert.doesNotMatch(bigSpike.reason, /раза/);
+
+    const fractional = explainPopularity({ rank: 5, views: 1500, avg7d: 1000, statsDate: "2026-12-18" });
+    assert.equal(fractional.ratio, 1.5);
+    assert.match(fractional.reason, /1,5 раза выше/);
+
+    assert.equal(timesWord(1), "раз");
+    assert.equal(timesWord(2), "раза");
+    assert.equal(timesWord(5), "раз");
+    assert.equal(timesWord(11), "раз");
+    assert.equal(timesWord(21), "раз");
+    assert.equal(timesWord(22), "раза");
+    assert.equal(timesWord(2.5), "раза");
 
     const steady = explainPopularity({ rank: 3, views: 9000, avg7d: 10000, statsDate: "2026-12-18" });
     assert.equal(steady.ratio, 0.9);
@@ -287,7 +305,7 @@ describe("API маршруты тем", () => {
       assert.equal(body.skippedDemo, 0);
       assert.equal(body.topics[0].title, "Марс");
       assert.equal(body.topics[0].avg7d, 1000);
-      assert.match(body.topics[0].popularity.reason, /14,0 раза выше/);
+      assert.match(body.topics[0].popularity.reason, /14,0 раз выше/);
     });
   });
 

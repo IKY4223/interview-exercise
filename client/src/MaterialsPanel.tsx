@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { QuizzesSection } from "./QuizzesSection";
 import {
   ApiError,
   getTopicMaterials,
@@ -346,6 +347,11 @@ export function MaterialsPanel({ topicId, onBack }: MaterialsPanelProps) {
                 ))}
               </ul>
             )}
+	    <QuizzesSection
+         topicId={topic.id}
+         hasMaterials={texts.length > 0 || images.length > 0}
+         isDemo={topic.isDemo}
+       />
           </div>
         </>
       )}

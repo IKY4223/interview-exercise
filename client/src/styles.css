@@ -440,3 +440,85 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.quiz-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.quiz-card {
+  border: 1px solid #e2dbcf;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quiz-title {
+  font-size: 1.04rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-created {
+  background: #e8eef6;
+  color: #1b365d;
+}
+
+.status-editing {
+  background: #f5ebd1;
+  color: #6b4b09;
+}
+
+.status-ready {
+  background: #e5efe5;
+  color: #1d4628;
+}
+
+.status-failed {
+  background: #f6dede;
+  color: #5c1e1e;
+}
+
+.quiz-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.9rem;
+  color: #3a362f;
+}
+
+.quiz-error-box {
+  margin-bottom: 0;
+}
+
+.quiz-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .quiz-error-actions button {
+    width: 100%;
+  }
+}

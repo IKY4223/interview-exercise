@@ -1,4 +1,37 @@
 export type Status = { ok: boolean; aiAvailable: boolean };
+export type QuizFormat = "warmup" | "true_false" | "numbers" | "blank" | "photo";
+export type QuizMechanic = "choice" | "photo_blur";
+export type QuizStatus = "created" | "editing" | "ready" | "failed";
+export type QuizErrorStage = "generation" | "validation" | "saving";
+
+export type QuizSummary = {
+  id: number;
+  topicId: number;
+  format: QuizFormat;
+  title: string;
+  description: string;
+  mechanic: QuizMechanic;
+  maxPoints: number;
+  status: QuizStatus;
+  errorStage: QuizErrorStage | null;
+  errorMessage: string | null;
+  hasRawResponse: boolean;
+  questionCount: number;
+  reviewedCount: number;
+};
+
+export type TopicQuizzesResponse = {
+  topic: Topic;
+  quizzes: QuizSummary[];
+};
+
+export type GenerateQuizzesResponse = {
+  quizzes: QuizSummary[];
+};
+
+export type RetryQuizResponse = {
+  quiz: QuizSummary;
+};
 
 export type PopularityInfo = {
   ratio: number | null;
@@ -129,5 +162,23 @@ export function loadTopicText(topicId: number) {
 export function loadTopicImages(topicId: number) {
   return request<LoadImageMaterialsResponse>(`/api/topics/${topicId}/materials/images`, {
     method: "POST",
+  });
+}
+
+export function getTopicQuizzes(topicId: number) {
+  return request<TopicQuizzesResponse>(`/api/topics/${topicId}/quizzes`);
+}
+
+export function generateTopicQuizzes(topicId: number) {
+  return request<GenerateQuizzesResponse>(`/api/topics/${topicId}/quizzes/generate`, {
+    method: "POST",
+  });
+}
+
+export function retryQuiz(quizId: number, regenerate = false) {
+  return request<RetryQuizResponse>(`/api/quizzes/${quizId}/retry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ regenerate }),
   });
 }

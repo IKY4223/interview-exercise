@@ -147,6 +147,17 @@ export function isServicePage(article: string): boolean {
   return SERVICE_NAMESPACES.some((prefix) => normalized.startsWith(prefix));
 }
 
+// Целые: 1 раз, 2–4 раза, 5–20 раз, 21 раз, 22 раза. Дроби всегда «раза» (1,5 раза, 14,2 раза).
+export function timesWord(ratio: number): "раз" | "раза" {
+  const tenths = Math.round(ratio * 10);
+  if (tenths % 10 !== 0) return "раза";
+  const whole = Math.abs(tenths / 10);
+  const mod10 = whole % 10;
+  const mod100 = whole % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "раза";
+  return "раз";
+}
+
 export function explainPopularity(input: {
   rank: number;
   views: number;
@@ -170,7 +181,7 @@ export function explainPopularity(input: {
   if (ratio >= 1.5) {
     return {
       ratio,
-      reason: `${head}; в ${ratioText} раза выше среднего за 7 дней (${avgText})`,
+      reason: `${head}; в ${ratioText} ${timesWord(ratio)} выше среднего за 7 дней (${avgText})`,
     };
   }
   if (ratio >= 1.0) {

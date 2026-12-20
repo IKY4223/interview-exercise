@@ -1,5 +1,9 @@
 import path from "node:path";
 
+// Можно переопределить модель в server/.env (например, gemini-3.5-flash-lite).
+export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
+export const GEMINI_TIMEOUT_MS = 30_000;
+
 // Все настройки сервера в одном месте. Веса адаптации добавим сюда же.
 
 // Порт указан и в client/vite.config.ts (прокси), при смене менять оба.
