@@ -4,6 +4,54 @@ export type QuizMechanic = "choice" | "photo_blur";
 export type QuizStatus = "created" | "editing" | "ready" | "failed";
 export type QuizErrorStage = "generation" | "validation" | "saving";
 
+export type QuestionMaterial = {
+  id: number;
+  kind: "text" | "image";
+  position: number;
+  content: string | null;
+  subjectTitle: string | null;
+  sourceUrl: string;
+  imageUrl: string | null;
+  author: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+};
+
+export type Question = {
+  id: number;
+  quizId: number;
+  text: string;
+  options: string[];
+  correctIndex: number;
+  difficulty: 1 | 2 | 3;
+  explanation: string | null;
+  sourceQuote: string | null;
+  reviewed: boolean;
+  material: QuestionMaterial;
+};
+
+export type QuizDetail = QuizSummary & {
+  questions: Question[];
+};
+
+export type QuizDetailResponse = {
+  quiz: QuizDetail;
+};
+
+export type UpdateQuestionInput = {
+  text: string;
+  options: string[];
+  correctIndex: number;
+  difficulty: 1 | 2 | 3;
+  explanation: string | null;
+  reviewed: boolean;
+};
+
+export type UpdateQuestionResponse = {
+  question: Question;
+  quiz: QuizDetail;
+};
+
 export type QuizSummary = {
   id: number;
   topicId: number;
@@ -180,5 +228,31 @@ export function retryQuiz(quizId: number, regenerate = false) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ regenerate }),
+  });
+}
+
+export function getQuizDetail(quizId: number) {
+  return request<QuizDetailResponse>(`/api/quizzes/${quizId}`);
+}
+
+export function updateQuizStatus(quizId: number, status: "editing" | "ready") {
+  return request<QuizDetailResponse>(`/api/quizzes/${quizId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function updateQuestion(questionId: number, input: UpdateQuestionInput) {
+  return request<UpdateQuestionResponse>(`/api/questions/${questionId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteQuestion(questionId: number) {
+  return request<QuizDetailResponse>(`/api/questions/${questionId}`, {
+    method: "DELETE",
   });
 }

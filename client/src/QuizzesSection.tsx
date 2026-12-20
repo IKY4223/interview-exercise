@@ -24,9 +24,10 @@ type QuizzesSectionProps = {
   topicId: number;
   hasMaterials: boolean;
   isDemo: boolean;
+  onEditQuiz: (quizId: number) => void;
 };
 
-export function QuizzesSection({ topicId, hasMaterials, isDemo }: QuizzesSectionProps) {
+export function QuizzesSection({ topicId, hasMaterials, isDemo, onEditQuiz }: QuizzesSectionProps) {
   const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -181,6 +182,15 @@ export function QuizzesSection({ topicId, hasMaterials, isDemo }: QuizzesSection
                   <span>Проверено редактором: <strong>{quiz.reviewedCount}</strong></span>
                 </div>
 
+
+ 		{quiz.status !== "failed" && quiz.questionCount > 0 && (
+               <div className="quiz-card-actions">
+                 <button className="btn-secondary" onClick={() => onEditQuiz(quiz.id)}>
+                   Редактировать вопросы
+                 </button>
+               </div>
+             )}
+
                 {quiz.status === "failed" && quiz.errorMessage && (
                   <div className="notice notice-error quiz-error-box" role="alert">
                     <p>
@@ -226,3 +236,4 @@ function formatError(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   return error instanceof Error ? error.message : String(error);
 }
+

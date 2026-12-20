@@ -14,6 +14,7 @@ import { generateAllQuizzesForTopic, retryQuiz } from "./quizzes/service.ts";
 import type { QuizPipelineOptions } from "./quizzes/service.ts";
 import { fetchPopularTopics, TopicFetchError } from "./topics/pageviews.ts";
 import { getTopicById, listTopics, saveFetchedTopics } from "./topics/repository.ts";
+import { deleteQuestion, EditorError, updateQuestion, updateQuizStatus } from "./quizzes/editor.ts";
 
 export type AppOptions = {
   fetchImpl?: typeof fetch;
@@ -226,6 +227,57 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}): Express {
       }
       res.json(outcome);
     } catch (error) {
+      next(error);
+    }
+  });
+
+  app.patch("/api/quizzes/:id/status", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор опросника" });
+      return;
+    }
+    try {
+      res.json(updateQuizStatus(db, id, req.body));
+    } catch (error) {
+      if (error instanceof EditorError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.put("/api/questions/:id", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор вопроса" });
+      return;
+    }
+    try {
+      res.json(updateQuestion(db, id, req.body));
+    } catch (error) {
+      if (error instanceof EditorError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.delete("/api/questions/:id", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор вопроса" });
+      return;
+    }
+    try {
+      res.json(deleteQuestion(db, id));
+    } catch (error) {
+      if (error instanceof EditorError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
       next(error);
     }
   });

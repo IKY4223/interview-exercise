@@ -6,17 +6,18 @@ import {
   loadTopicImages,
   loadTopicText,
 } from "./api";
-import type { Material, SkippedImages, Topic } from "./api";
-
-type ErrorState = {
-  message: string;
-  stage?: string;
-};
 
 const STAGE_LABELS: Record<string, string> = {
   text_loading: "загрузка текста",
   image_loading: "загрузка картинок",
   media: "загрузка медиа",
+};
+
+import type { Material, SkippedImages, Topic } from "./api";
+
+type ErrorState = {
+  message: string;
+  stage?: string;
 };
 
 function toErrorState(error: unknown, fallbackStage?: string): ErrorState {
@@ -118,9 +119,11 @@ function ImageCard({ image }: { image: Material }) {
 type MaterialsPanelProps = {
   topicId: number;
   onBack: () => void;
+  onEditQuiz: (quizId: number) => void;
 };
 
-export function MaterialsPanel({ topicId, onBack }: MaterialsPanelProps) {
+
+export function MaterialsPanel({ topicId, onBack, onEditQuiz }: MaterialsPanelProps) {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [texts, setTexts] = useState<Material[]>([]);
   const [images, setImages] = useState<Material[]>([]);
@@ -348,10 +351,11 @@ export function MaterialsPanel({ topicId, onBack }: MaterialsPanelProps) {
               </ul>
             )}
 	    <QuizzesSection
-         topicId={topic.id}
-         hasMaterials={texts.length > 0 || images.length > 0}
-         isDemo={topic.isDemo}
-       />
+            topicId={topic.id}
+            hasMaterials={texts.length > 0 || images.length > 0}
+            isDemo={topic.isDemo}
+            onEditQuiz={onEditQuiz}
+          />
           </div>
         </>
       )}
