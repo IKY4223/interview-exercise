@@ -256,3 +256,140 @@ export function deleteQuestion(questionId: number) {
     method: "DELETE",
   });
 }
+
+export type DifficultyLevel = 1 | 2 | 3;
+
+export type SessionInfo = {
+  id: string;
+  rating: number;
+  targetDifficulty: DifficultyLevel;
+  targetDifficultyLabel: string;
+};
+
+export type RatingHistoryItem = {
+  id: number;
+  answerId: number | null;
+  ratingBefore: number;
+  ratingAfter: number;
+  delta: number;
+  isCorrect: boolean | null;
+  hintsUsed: number | null;
+  quizTitle: string | null;
+};
+
+export type AttemptSummary = {
+  id: number;
+  sessionId: string;
+  quizId: number;
+  quizTitle: string;
+  quizFormat: QuizFormat;
+  mechanic: QuizMechanic;
+  score: number;
+  maxScore: number;
+  answeredCount: number;
+  targetCount: number;
+  createdAt: string;
+  finishedAt: string | null;
+};
+
+export type PlayQuestion = {
+  id: number;
+  text: string;
+  options: string[];
+  difficulty: DifficultyLevel;
+  difficultyLabel: string;
+  mechanic: QuizMechanic;
+  maxPoints: number;
+  imageUrl: string | null;
+  imageAlt: string | null;
+};
+
+export type AnswerFeedback = {
+  questionId: number;
+  questionText: string;
+  options: string[];
+  chosenIndex: number;
+  correctIndex: number;
+  isCorrect: boolean;
+  points: number;
+  hintsUsed: number;
+  explanation: string | null;
+  sourceQuote: string | null;
+  material: QuestionMaterial;
+};
+
+export type PlayableTopic = {
+  topic: Topic;
+  quizzes: QuizSummary[];
+};
+
+export type SessionStateResponse = {
+  session: SessionInfo;
+  history: RatingHistoryItem[];
+  attempts: AttemptSummary[];
+};
+
+export type StartAttemptResponse = {
+  attempt: AttemptSummary;
+  session: SessionInfo;
+  currentQuestion: PlayQuestion;
+};
+
+export type SubmitAnswerResponse = {
+  answer: AnswerFeedback;
+  ratingChange: {
+    ratingBefore: number;
+    ratingAfter: number;
+    delta: number;
+  };
+  session: SessionInfo;
+  attempt: AttemptSummary;
+  nextQuestion: PlayQuestion | null;
+};
+
+export type AttemptDetailResponse = {
+  attempt: AttemptSummary;
+  answers: AnswerFeedback[];
+  session: SessionInfo;
+  currentQuestion: PlayQuestion | null;
+  deletedQuestionsCount: number;
+};
+
+export function getPlayableQuizzes() {
+  return request<{ items: PlayableTopic[] }>("/api/play/quizzes");
+}
+
+export function getSessionState(sessionId: string) {
+  return request<SessionStateResponse>(`/api/session/${encodeURIComponent(sessionId)}`);
+}
+
+export function resetSession(sessionId: string) {
+  return request<SessionStateResponse>(`/api/session/${encodeURIComponent(sessionId)}/reset`, {
+    method: "POST",
+  });
+}
+
+export function startAttempt(quizId: number, sessionId: string) {
+  return request<StartAttemptResponse>(`/api/quizzes/${quizId}/attempts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+}
+
+export function submitAnswer(
+  attemptId: number,
+  input: { sessionId: string; questionId: number; chosenIndex: number; hintsUsed: number },
+) {
+  return request<SubmitAnswerResponse>(`/api/attempts/${attemptId}/answers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export function getAttemptDetail(attemptId: number, sessionId: string) {
+  return request<AttemptDetailResponse>(
+    `/api/attempts/${attemptId}?sessionId=${encodeURIComponent(sessionId)}`,
+  );
+}

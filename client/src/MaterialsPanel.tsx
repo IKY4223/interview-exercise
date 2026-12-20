@@ -120,10 +120,10 @@ type MaterialsPanelProps = {
   topicId: number;
   onBack: () => void;
   onEditQuiz: (quizId: number) => void;
+  onPlayQuiz: (quizId: number) => void;
 };
 
-
-export function MaterialsPanel({ topicId, onBack, onEditQuiz }: MaterialsPanelProps) {
+export function MaterialsPanel({ topicId, onBack, onEditQuiz, onPlayQuiz }: MaterialsPanelProps) {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [texts, setTexts] = useState<Material[]>([]);
   const [images, setImages] = useState<Material[]>([]);
@@ -355,6 +355,7 @@ export function MaterialsPanel({ topicId, onBack, onEditQuiz }: MaterialsPanelPr
             hasMaterials={texts.length > 0 || images.length > 0}
             isDemo={topic.isDemo}
             onEditQuiz={onEditQuiz}
+            onPlayQuiz={onPlayQuiz}
           />
           </div>
         </>
