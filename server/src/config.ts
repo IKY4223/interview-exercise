@@ -39,3 +39,14 @@ const serverDir = path.join(import.meta.dirname, "..");
 export const ENV_FILE = path.join(serverDir, ".env");
 export const DB_PATH = path.join(serverDir, "data", "app.db");
 export const DEMO_DIR = path.join(serverDir, "demo");
+
+// Параметры адаптации сложности (шаг 9).
+export const RATING_START = 2.0;
+export const RATING_MIN = 1.0;
+export const RATING_MAX = 3.0;
+export const RATING_STEP_CORRECT = 0.4;
+export const RATING_STEP_CORRECT_HINT = 0.2;
+export const RATING_STEP_WRONG = -0.4;
+export const RATING_EASY_MAX = 1.7;
+export const RATING_HARD_MIN = 2.3;
+export const PHOTO_MAX_HINTS = 2;

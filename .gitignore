@@ -1,4 +1,6 @@
-node_modules
-dist
-.env
+node_modules/
+client/dist/
+server/.env
 server/data/
+*.log
+demo-source.json

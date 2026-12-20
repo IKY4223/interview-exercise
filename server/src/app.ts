@@ -8,6 +8,15 @@ import {
   replaceImageMaterials,
   replaceTextMaterials,
 } from "./materials/repository.ts";
+import {
+  getAttemptDetail,
+  getSessionState,
+  listPlayableTopics,
+  PlayError,
+  resetSession,
+  startAttempt,
+  submitAnswer,
+} from "./play/service.ts";
 import { fetchImageMaterials, fetchTextMaterials, MaterialFetchError } from "./materials/wiki.ts";
 import { getQuizDetail, listQuizzesByTopic } from "./quizzes/repository.ts";
 import { generateAllQuizzesForTopic, retryQuiz } from "./quizzes/service.ts";
@@ -282,8 +291,88 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}): Express {
     }
   });
 
+  
+    app.get("/api/play/quizzes", (_req, res) => {
+    res.json({ items: listPlayableTopics(db) });
+  });
+
+  app.get("/api/session/:sessionId", (req, res, next) => {
+    try {
+      res.json(getSessionState(db, req.params.sessionId));
+    } catch (error) {
+      if (error instanceof PlayError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.post("/api/session/:sessionId/reset", (req, res, next) => {
+    try {
+      res.json(resetSession(db, req.params.sessionId));
+    } catch (error) {
+      if (error instanceof PlayError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.post("/api/quizzes/:id/attempts", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор опросника" });
+      return;
+    }
+    try {
+      res.status(201).json(startAttempt(db, id, req.body));
+    } catch (error) {
+      if (error instanceof PlayError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.get("/api/attempts/:id", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор попытки" });
+      return;
+    }
+    try {
+      res.json(getAttemptDetail(db, id, req.query.sessionId));
+    } catch (error) {
+      if (error instanceof PlayError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
+  app.post("/api/attempts/:id/answers", (req, res, next) => {
+    const id = parseTopicId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: "Некорректный идентификатор попытки" });
+      return;
+    }
+    try {
+      res.json(submitAnswer(db, id, req.body));
+    } catch (error) {
+      if (error instanceof PlayError) {
+        res.status(error.status).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
+
   app.use("/api", (_req, res) => {
-    res.status(404).json({ error: "Такого адреса нет" });
+    res.status(404).json({ error: "Такого адреса нет" })
   });
 
   // Любая необработанная ошибка превращается в понятное сообщение, а подробности остаются в консоли.
